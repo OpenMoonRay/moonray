@@ -838,7 +838,7 @@ ImageDistribution::init(const std::string &mapFilename,
 
         // Temp workaround: 1x1 mip levels cause problems.
         // TODO: solve the problems and remove this workaround!
-        if (inputLevelWidth == 1 && inputLevelHeight == 1) {
+        if (mipLevel > 0 && inputLevelWidth == 1 && inputLevelHeight == 1) {
             Logger::warn("1x1 mip level not supported at present");
             break;
         }
