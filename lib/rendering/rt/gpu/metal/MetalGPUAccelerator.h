@@ -18,6 +18,7 @@
 
 #include <atomic>
 #include <tbb/concurrent_unordered_map.h>
+#include <atomic>
 
 namespace moonray {
 namespace rt {
