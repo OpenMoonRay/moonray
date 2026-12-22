@@ -223,6 +223,31 @@ private:
     scene_rdl2::math::Color mTint;
 };
 
+class BurleyDiffuseBRDF : public BsdfComponent
+{
+public:
+    BurleyDiffuseBRDF(const scene_rdl2::math::Vec3f& N,
+                  const scene_rdl2::math::Color& albedo,
+                  const float roughness,
+                  const Iridescence* const iridescence = nullptr) :
+        BsdfComponent(iridescence),
+        mN(N),
+        mAlbedo(albedo),
+        mRoughness(roughness) {}
+
+    ~BurleyDiffuseBRDF() override {}
+
+    finline const scene_rdl2::math::Vec3f& getN()        const { return mN; }
+    finline const scene_rdl2::math::Color& getAlbedo()   const { return mAlbedo; }
+    finline float getRoughness()                         const { return mRoughness; }
+
+private:
+    scene_rdl2::math::Vec3f mN;
+    scene_rdl2::math::Color mAlbedo;
+    float mRoughness;
+};
+
+
 class OrenNayarBRDF : public BsdfComponent
 {
 public:

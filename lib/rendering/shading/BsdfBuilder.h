@@ -32,6 +32,7 @@ class MicrofacetIsotropicBSDF;
 class LambertianBRDF;
 class LambertianBTDF;
 class FlatDiffuseBRDF;
+class BurleyDiffuseBRDF;
 class OrenNayarBRDF;
 class DipoleDiffusion;
 class NormalizedDiffusion;
@@ -173,6 +174,13 @@ public:
 
     void addOrenNayarBRDF(
             const OrenNayarBRDF& brdf,
+            float weight,
+            ispc::BsdfBuilderBehavior combineBehavior,
+            int label,
+            const scene_rdl2::rdl2::LightSet* lightSet = nullptr);
+
+    void addBurleyDiffuseBRDF(
+            const BurleyDiffuseBRDF& brdf,
             float weight,
             ispc::BsdfBuilderBehavior combineBehavior,
             int label,
