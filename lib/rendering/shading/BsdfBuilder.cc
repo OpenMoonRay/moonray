@@ -7,6 +7,7 @@
 #include "bsdf/Bsdf.h"
 #include "bsdf/BsdfEyeCaustic.h"
 #include "bsdf/BsdfLambert.h"
+#include "bsdf/burley/BsdfBurleyDiffuse.h"
 #include "bsdf/BsdfOrenNayar.h"
 #include "bsdf/BsdfMirror.h"
 #include "bsdf/cook_torrance/BsdfCookTorrance.h"
@@ -576,6 +577,48 @@ public:
         // A diffuse transmission lobe uses a negated normal to sample the back
         // hemisphere. Overriding its type to ALL_DIFFUSE would cause it to appear
         // as a reflection lobe, breaking normal AOV computations.
+
+        scene_rdl2::math::Color scale(weight);
+
+        if (isUnder(combineBehavior)) {
+            // account for the non-dielectric lobes above
+            scale *= mCurrentTransmittance;
+            lobe->setScale(scale);
+            // account for the dielectric/clearcoat lobes above
+            lobe = placeUnderPreviousLobes(lobe);
+        } else {
+            lobe->setScale(scale);
+        }
+
+        if (isOver(combineBehavior)) {
+            // account for this lobe's energy allocation
+            mWeightAccum += weight;
+        }
+
+        lobe->setLabel(label);
+        lobe->setLightSet(lightSet);
+        mBsdf.addLobe(lobe);
+    }
+
+    finline void
+    addComponent(const BurleyDiffuseBRDF& component,
+                 float weight,
+                 ispc::BsdfBuilderBehavior combineBehavior,
+                 const int label,
+                 const scene_rdl2::rdl2::LightSet* lightSet)
+    {
+        BsdfLobe* lobe = mTls->mArena->allocWithArgs<BurleyDiffuseBsdfLobe>(
+                component.getN(),
+                component.getAlbedo(),
+                component.getRoughness());
+
+        if (mPreventLightCulling) {
+            // Force lobe to be "spherical" to prevent culling
+            // when light sample is on backside
+            const shading::BsdfLobe::Type lobeType = shading::BsdfLobe::ALL_DIFFUSE;
+            lobe->setType(lobeType);
+            lobe->setIsSpherical(true);
+        }
 
         scene_rdl2::math::Color scale(weight);
 
@@ -2330,6 +2373,7 @@ DEFINE_ADDCOMPONENT_1_LABEL(LambertianBRDF)
 DEFINE_ADDCOMPONENT_1_LABEL(LambertianBTDF)
 DEFINE_ADDCOMPONENT_1_LABEL(FlatDiffuseBRDF)
 DEFINE_ADDCOMPONENT_1_LABEL(OrenNayarBRDF)
+DEFINE_ADDCOMPONENT_1_LABEL(BurleyDiffuseBRDF)
 DEFINE_ADDCOMPONENT_1_LABEL(NormalizedDiffusion)
 DEFINE_ADDCOMPONENT_1_LABEL(RandomWalkSubsurface)
 DEFINE_ADDCOMPONENT_1_LABEL(MicrofacetAnisotropicBRDF)
