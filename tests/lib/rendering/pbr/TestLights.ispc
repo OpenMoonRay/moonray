@@ -131,6 +131,59 @@ testLightPdf(const uniform Vec3f &p, const uniform Vec3f &n,
 
 //----------------------------------------------------------------------------
 
+// Counts the samples for which Light_intersect() leads to a different pdf than Light_sample() does.
+export void
+testLightIntersectionPDF(const uniform Light * uniform light,
+        const uniform Vec3f &p,
+        const uniform Range2d &range,
+        uniform float scl, uniform float ofs,
+        uniform uint32_t &resultHitCount,
+        uniform uint32_t &resultMismatchCount)
+{
+    Vec3f pv = p;
+
+    varying Vec3f cullingNormal;
+    setInvalidCullingNormal(&cullingNormal);
+
+    uint32_t hitCount = 0;
+    uint32_t mismatchCount = 0;
+
+    for (uniform uint32_t y=range.mRowBegin; y < range.mRowEnd; y++) {
+        foreach (x = range.mColBegin ... range.mColEnd) {
+            varying Vec3f r;
+            r.x = (float)y * scl + ofs;
+            r.y = (float)x * scl + ofs;
+            r.z = 0.0f;
+
+            Vec3f wi;
+            LightIntersection sampleIsect;
+            LightIntersection hitIsect;
+            if (Light_sample(light, pv, cullingNormal, 0.f, r, wi, sampleIsect, 0.0f) &&
+                Light_intersect(light, pv, cullingNormal, wi, 0.f, sampleIsect.distance + 1.0f, hitIsect)) {
+
+                float samplePdf, hitPdf;
+                LightFilterRandomValues filterR = {Vec2f_ctor(0.f, 0.f), Vec3f_ctor(0.f, 0.f, 0.f)};
+                Light_eval(light, nullptr, wi, pv, filterR, 0.f, sampleIsect, false, nullptr, nullptr, 0.0f,
+                           nullptr, &samplePdf);
+                Light_eval(light, nullptr, wi, pv, filterR, 0.f, hitIsect, false, nullptr, nullptr, 0.0f,
+                           nullptr, &hitPdf);
+
+                ++hitCount;
+                // written so that a NaN counts as a mismatch
+                if (!(abs(hitPdf - samplePdf) <= 0.01f * samplePdf)) {
+                    ++mismatchCount;
+                }
+            }
+        }
+    }
+
+    resultHitCount = reduce_add(hitCount);
+    resultMismatchCount = reduce_add(mismatchCount);
+}
+
+
+//----------------------------------------------------------------------------
+
 export uniform bool
 testLightCanIlluminate(const uniform Light * uniform light,
         const uniform Vec3f &lightPos, uniform int32_t seed,

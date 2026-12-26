@@ -29,6 +29,8 @@ void testLightCanIlluminate(const scene_rdl2::math::Vec3f &p, const scene_rdl2::
                             const LightTester *light_tester, int32_t initialSeed);
 void testLightIntersection(const scene_rdl2::math::Vec3f &p, const scene_rdl2::math::Vec3f &n,
                            const LightTester *light_tester, int32_t initialSeed);
+void testLightIntersectionPDF(const scene_rdl2::math::Vec3f &p, const scene_rdl2::math::Vec3f &n,
+                              const LightTester *light_tester, int32_t initialSeed);
 void testMeshLightFaceSelectionPDF(const scene_rdl2::math::Vec3f &p, const scene_rdl2::math::Vec3f &n,
                           const LightTester *light_tester, int32_t initialSeed);
 
@@ -43,6 +45,7 @@ class TestLights : public CppUnit::TestFixture
     CPPUNIT_TEST(testRectLightPDF);
     CPPUNIT_TEST(testRectLightCanIlluminate);
     CPPUNIT_TEST(testRectLightIntersection);
+    CPPUNIT_TEST(testRectLightSpreadIntersectionPDF);
 
     CPPUNIT_TEST(testCylinderLightRadiance);
     //CPPUNIT_TEST(testCylinderLightPDF);
@@ -53,6 +56,7 @@ class TestLights : public CppUnit::TestFixture
     CPPUNIT_TEST(testDiskLightPDF);
     CPPUNIT_TEST(testDiskLightCanIlluminate);
     CPPUNIT_TEST(testDiskLightIntersection);
+    CPPUNIT_TEST(testDiskLightSpreadIntersectionPDF);
 
     CPPUNIT_TEST(testSphereLightRadiance);
     CPPUNIT_TEST(testSphereLightPDF);
@@ -88,6 +92,7 @@ public:
     void testRectLightPDF()             { runTestOnMultiplePoints("Pdf", testLightPDF, mRectLightTesters, false); }
     void testRectLightCanIlluminate()   { runTestOnMultiplePoints("CanIlluminate", testLightCanIlluminate, mRectLightTesters, true); }
     void testRectLightIntersection()    { runTestOnMultiplePoints("Intersection", testLightIntersection, mRectLightTesters, true); }
+    void testRectLightSpreadIntersectionPDF() { runTestOnMultiplePoints("Intersection Pdf", testLightIntersectionPDF, mRectLightSpreadTesters, true); }
 
     void testCylinderLightRadiance()        { runTestOnMultiplePoints("Radiance", testLightRadiance, mCylinderLightTesters, false); }
     void testCylinderLightPDF()             { runTestOnMultiplePoints("Pdf", testLightPDF, mCylinderLightTesters, false); }
@@ -98,6 +103,7 @@ public:
     void testDiskLightPDF()             { runTestOnMultiplePoints("Pdf", testLightPDF, mDiskLightTesters, false); }
     void testDiskLightCanIlluminate()   { runTestOnMultiplePoints("CanIlluminate", testLightCanIlluminate, mDiskLightTesters, true); }
     void testDiskLightIntersection()    { runTestOnMultiplePoints("Intersection", testLightIntersection, mDiskLightTesters, true); }
+    void testDiskLightSpreadIntersectionPDF() { runTestOnMultiplePoints("Intersection Pdf", testLightIntersectionPDF, mDiskLightSpreadTesters, true); }
 
     void testSphereLightRadiance()      { runTestOnMultiplePoints("Radiance", testLightRadiance, mSphereLightTesters, false); }
     void testSphereLightPDF()           { runTestOnMultiplePoints("Pdf", testLightPDF, mSphereLightTesters, false); }
@@ -130,8 +136,10 @@ private:
     scene_rdl2::util::Random mRand;
 
     LightTesters mRectLightTesters;
+    LightTesters mRectLightSpreadTesters;
     LightTesters mCylinderLightTesters;
     LightTesters mDiskLightTesters;
+    LightTesters mDiskLightSpreadTesters;
     LightTesters mSphereLightTesters;
     LightTesters mSpotLightTesters;
     LightTesters mDistantLightTesters;

@@ -834,6 +834,71 @@ testLightIntersection(const Vec3f &p, const Vec3f &n, const LightTester *lightTe
 
 //----------------------------------------------------------------------------
 
+//
+// For multiple importance sampling to be unbiased, the pdf obtained when a ray
+// hits the light must be the pdf with which sample() generates that direction.
+//
+void
+testLightIntersectionPDF(const Vec3f &p, const Vec3f &n, const LightTester *lightTester,
+        int32_t initialSeed)
+{
+    const Light *light = lightTester->getLight();
+
+    float scl, ofs;
+    getScaleOffset<float>(0, NUM_SAMPLES_PER_AXIS - 1, 0.f, 0.99999f, &scl, &ofs);
+
+    unsigned hitCount = 0;
+    unsigned mismatchCount = 0;
+
+    for (unsigned y = 0; y != NUM_SAMPLES_PER_AXIS; ++y) {
+        for (unsigned x = 0; x != NUM_SAMPLES_PER_AXIS; ++x) {
+            const Vec3f r(float(y) * scl + ofs, float(x) * scl + ofs, 0.f);
+
+            Vec3f wi;
+            LightIntersection sampleIsect;
+            LightIntersection hitIsect;
+            if (light->sample(p, nullptr, 0.f, r, wi, sampleIsect, 0.0f) &&
+                light->intersect(p, nullptr, wi, 0.f, sampleIsect.distance + 1.f, hitIsect)) {
+
+                float samplePdf, hitPdf;
+                LightFilterRandomValues filterR = {Vec2f(0.f, 0.f), Vec3f(0.f, 0.f, 0.f)};
+                light->eval(nullptr, wi, p, filterR, 0.f, sampleIsect, false, nullptr, nullptr, 0.0f,
+                            nullptr, &samplePdf);
+                light->eval(nullptr, wi, p, filterR, 0.f, hitIsect, false, nullptr, nullptr, 0.0f,
+                            nullptr, &hitPdf);
+
+                ++hitCount;
+                // written so that a NaN counts as a mismatch
+                if (!(scene_rdl2::math::abs(hitPdf - samplePdf) <= 0.01f * samplePdf)) {
+                    ++mismatchCount;
+                }
+            }
+        }
+    }
+
+    // allow for a few hits on the border of the sampled region
+    printInfo(" C++ test: %u of %u hits have a different pdf", mismatchCount, hitCount);
+    testAssert(hitCount > NUM_SAMPLES / 4, "C++: too few samples hit the light");
+    testAssert(mismatchCount <= hitCount / 1000, "C++: pdfs of sample() and intersect() differ");
+
+    ispc::Range2d range;
+    range.mRowBegin = 0;
+    range.mRowEnd = NUM_SAMPLES_PER_AXIS;
+    range.mColBegin = 0;
+    range.mColEnd = NUM_SAMPLES_PER_AXIS;
+
+    uint32_t ispcHitCount = 0;
+    uint32_t ispcMismatchCount = 0;
+    ispc::testLightIntersectionPDF(light->asIspc(), asIspc(p), range, scl, ofs,
+                                   ispcHitCount, ispcMismatchCount);
+
+    printInfo(" ISPC test: %u of %u hits have a different pdf", ispcMismatchCount, ispcHitCount);
+    testAssert(ispcHitCount > NUM_SAMPLES / 4, "ISPC: too few samples hit the light");
+    testAssert(ispcMismatchCount <= ispcHitCount / 1000, "ISPC: pdfs of sample() and intersect() differ");
+}
+
+//----------------------------------------------------------------------------
+
 TestLights::TestLights() :
     mRand(123)
 {
@@ -862,6 +927,7 @@ TestLights::setUp()
 
     Mat4f unscaledXform = rot * trans;
     Mat4f scaledXform = scale * unscaledXform;
+    Mat4f turnedXform = Mat4f::rotate(Vec4f(1.f, 0.f, 0.f, 0.f), sPi) * unscaledXform;
 
     float width = 3.f;
     float height = 3.f;
@@ -910,6 +976,21 @@ TestLights::setUp()
     rectLight->update(Mat4d(one));
     mRectLightTesters.push_back(std::make_shared<RectLightTester>(
             rectLight, "scaled textured"));
+
+    // spread < 1, for each sidedness. The reverse lights are turned around so that all of them light the test
+    // point. At that point the wide spread region contains the whole light, the narrow one only part of it.
+    for (int sidedness = LIGHT_SIDEDNESS_REGULAR; sidedness < LIGHT_SIDEDNESS_NUM_TYPES; ++sidedness) {
+        const bool reverse = sidedness == LIGHT_SIDEDNESS_REVERSE;
+        for (float spread : {0.5f, 0.1f}) {
+            const std::string name = "rect spread " + std::to_string(sidedness) + " " + std::to_string(spread);
+            rectLight = std::shared_ptr<RectLight>(new RectLight(makeRectLightSceneObject(
+                name.c_str(), &mContext, reverse ? turnedXform : unscaledXform, color, width, height, nullptr,
+                true, spread, sidedness)));
+            rectLight->update(Mat4d(one));
+            mRectLightSpreadTesters.push_back(std::make_shared<RectLightTester>(
+                    rectLight, spread < 0.25f ? "narrow spread" : "wide spread"));
+        }
+    }
 
     //
     // CylinderLight tests:
@@ -972,6 +1053,21 @@ TestLights::setUp()
     diskLight->update(Mat4d(one));
     mDiskLightTesters.push_back(std::make_shared<DiskLightTester>(
             diskLight, "scaled textured"));
+
+    // spread < 1, for each sidedness. The reverse lights are turned around so that all of them light the test
+    // point. At that point the wide spread region contains the whole light, the narrow one only part of it.
+    for (int sidedness = LIGHT_SIDEDNESS_REGULAR; sidedness < LIGHT_SIDEDNESS_NUM_TYPES; ++sidedness) {
+        const bool reverse = sidedness == LIGHT_SIDEDNESS_REVERSE;
+        for (float spread : {0.5f, 0.1f}) {
+            const std::string name = "disk spread " + std::to_string(sidedness) + " " + std::to_string(spread);
+            diskLight = std::shared_ptr<DiskLight>(new DiskLight(makeDiskLightSceneObject(
+                name.c_str(), &mContext, reverse ? turnedXform : unscaledXform, color, radius, nullptr,
+                true, spread, sidedness)));
+            diskLight->update(Mat4d(one));
+            mDiskLightSpreadTesters.push_back(std::make_shared<DiskLightTester>(
+                    diskLight, spread < 0.25f ? "narrow spread" : "wide spread"));
+        }
+    }
 
     //
     // SphereLight tests:
@@ -1139,7 +1235,9 @@ TestLights::tearDown()
     mSpotLightTesters.clear();
     mSphereLightTesters.clear();
     mDiskLightTesters.clear();
+    mDiskLightSpreadTesters.clear();
     mRectLightTesters.clear();
+    mRectLightSpreadTesters.clear();
 
     cleanupThreadLocalData();
 }
