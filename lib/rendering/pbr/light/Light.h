@@ -67,6 +67,9 @@ public:
     /// Is this light two-sided
     bool isTwoSided() const { return mSidedness == LIGHT_SIDEDNESS_2_SIDED; }
 
+    /// Does this light emit from its reverse side only, i.e. around -getDirection()?
+    bool isReverseSided() const { return mSidedness == LIGHT_SIDEDNESS_REVERSE; }
+
     /// Is this light visible in camera?
     bool getIsVisibleInCamera() const { return mIsVisibleInCamera; }
 

@@ -55,6 +55,7 @@ Light::Light(const scene_rdl2::rdl2::Light* rdlLight) :
     mLabelId(-1),
     mIsRayTerminator(false),
     mTextureFilter(TEXTURE_FILTER_NEAREST),
+    mSidedness(LIGHT_SIDEDNESS_REGULAR),
     mClearRadius(0.f),
     mClearRadiusFalloffDistance(0.f),
     mClearRadiusInterpolation(0),

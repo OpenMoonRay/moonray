@@ -18,6 +18,7 @@ class TestLightTree : public CppUnit::TestFixture
     CPPUNIT_TEST_SUITE(TestLightTree);
 #if 1
     CPPUNIT_TEST(testCone);
+    CPPUNIT_TEST(testReverseSidedLight);
     CPPUNIT_TEST(testTwoLights);
     CPPUNIT_TEST(testSceneReproduction1);
     CPPUNIT_TEST(testSceneReproduction2);
@@ -33,6 +34,7 @@ public:
     void tearDown();
     
     void testCone();
+    void testReverseSidedLight();
     void testTwoLights();
     void testSceneReproduction1();
     void testSceneReproduction2();

@@ -50,9 +50,10 @@ struct LightTreeCone
           mCosThetaE(coneToCopy.mCosThetaE),
           mTwoSided(coneToCopy.mTwoSided) {}
 
-    /// Constructor using light properties
+    /// Constructor using light properties. The axis is the central emission direction, which is opposite to the
+    /// light's direction if the light is reverse-sided.
     LightTreeCone(const Light* const light)
-        : mAxis(light->getDirection(0.f)),
+        : mAxis(light->isReverseSided() ? -light->getDirection(0.f) : light->getDirection(0.f)),
           mCosThetaO(scene_rdl2::math::clamp(scene_rdl2::math::cos(light->getThetaO()), -1.f, 1.f)),
           mSinThetaO(scene_rdl2::math::clamp(scene_rdl2::math::sin(light->getThetaO()), -1.f, 1.f)),
           mCosThetaE(scene_rdl2::math::clamp(scene_rdl2::math::cos(light->getThetaE()), -1.f, 1.f)),
