@@ -139,7 +139,8 @@ static std::shared_ptr<DiskLight> createDiskLight(
     const scene_rdl2::math::Color& color = scene_rdl2::math::Color(1.0f),
     int lightIndex = 0,
     float exposure = 20.0f,
-    float spread = 0.7f)
+    float spread = 0.7f,
+    int sidedness = LIGHT_SIDEDNESS_REGULAR)
 {
     // Create unique name for each light
     std::string lightName = "/diskLight" + std::to_string(lightIndex);
@@ -160,6 +161,7 @@ static std::shared_ptr<DiskLight> createDiskLight(
     lightObj->set<scene_rdl2::rdl2::Float>("radius", radius);
     lightObj->set<scene_rdl2::rdl2::Float>("exposure", exposure);
     lightObj->set<scene_rdl2::rdl2::Float>("spread", spread);
+    lightObj->set<scene_rdl2::rdl2::Int>("sidedness", sidedness);
     lightObj->endUpdate();
     
     auto light = std::make_shared<DiskLight>(lightObj->asA<scene_rdl2::rdl2::Light>());
@@ -295,6 +297,37 @@ void runTest(const Light* const* lights, size_t numLights, float samplingQuality
 
     fprintf(stderr, "Selected %d lights without crashing\n", selectedCount);
     CPPUNIT_ASSERT(selectedCount > 0);
+}
+
+/// The orientation cone must be centered on the direction the light emits into, which is opposite to
+/// the light's direction for a reverse-sided light.
+void TestLightTree::testReverseSidedLight()
+{
+    fprintf(stderr, "=============== Testing LightTree Cone of a Reverse-Sided Light ===============\n");
+
+    for (int sidedness : {LIGHT_SIDEDNESS_REGULAR, LIGHT_SIDEDNESS_REVERSE}) {
+        const std::shared_ptr<DiskLight> light = createDiskLight(mContext, Vec3f(0.f), 5.f, Color(1.f), sidedness,
+                                                                 20.f, 0.5f, sidedness);
+        const Vec3f direction = light->getDirection(0.f);
+        const Vec3f emission = sidedness == LIGHT_SIDEDNESS_REVERSE ? -direction : direction;
+
+        // both ways of creating a cone from a light
+        CPPUNIT_ASSERT(isEqual(LightTreeCone(light.get()).mAxis, emission));
+        LightTreeBucket bucket;
+        bucket.addLight(light.get());
+        CPPUNIT_ASSERT(isEqual(bucket.mCone.mAxis, emission));
+
+        // only points on the lit side get any importance
+        const Light* lights[] = {light.get()};
+        uint32_t lightIndex = 0;
+        LightTreeNode node;
+        node.init(1, &lightIndex, lights);
+        const Vec3f position = light->getPosition(0.f);
+        const Vec3f litPoint = position + 100.f * emission;
+        const Vec3f unlitPoint = position - 100.f * emission;
+        CPPUNIT_ASSERT(node.importance(litPoint, -emission, node, true) > 0.f);
+        CPPUNIT_ASSERT(node.importance(unlitPoint, emission, node, true) == 0.f);
+    }
 }
 
 /// Test case where we only have two lights in the scene. This is a minimal case

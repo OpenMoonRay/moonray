@@ -74,8 +74,7 @@ void LightTreeBucket::addLight(const Light* const light)
 {
     mEnergy += scene_rdl2::math::luminance(light->getRadiance());
     mBBox.extend(light->getBounds());
-    LightTreeCone cone(light->getDirection(0.f), scene_rdl2::math::cos(light->getThetaO()), 
-              scene_rdl2::math::cos(light->getThetaE()), light->isTwoSided());
+    const LightTreeCone cone(light);
     mCone = combineCones(cone, mCone);
     mNumLights++;
 }
