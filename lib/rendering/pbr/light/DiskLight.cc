@@ -363,14 +363,21 @@ DiskLight::intersect(const Vec3f &p, const Vec3f *n, const Vec3f &wi, float time
             return false;
         }
 
-        // compute pdf
-        // get half side length of square spread region
-        float spreadLength = localP.z * mTanSpreadTheta;
-        Vec2f center;
-        float width, height;
-        getOverlapBounds(Vec2f(localP.x, localP.y), spreadLength, center, width, height);
-        // store pdf if not rejected
-        isect.pdf = 1.f / (xformLocal2RenderScale(width, time) * xformLocal2RenderScale(height, time));
+        // compute pdf, which must match the one sample() stores for the same direction
+        // get half side length of square spread region (localP.z is negative on the reverse side of the light)
+        float spreadLength = scene_rdl2::math::abs(localP.z) * mTanSpreadTheta;
+        if (lightIsInsideSpread(localP, spreadLength)) {
+            // sample() distributes samples uniformly on the disk area
+            isect.pdf = mInvArea;
+        } else {
+            // sample() distributes samples uniformly on the rectangular bound of the overlap region
+            Vec2f center;
+            float width, height;
+            if (!getOverlapBounds(Vec2f(localP.x, localP.y), spreadLength, center, width, height)) {
+                return false;
+            }
+            isect.pdf = 1.f / (xformLocal2RenderScale(width, time) * xformLocal2RenderScale(height, time));
+        }
     }
 
     // Fill in isect members

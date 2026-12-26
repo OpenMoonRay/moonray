@@ -364,12 +364,14 @@ RectLight::intersect(const Vec3f &p, const Vec3f *n, const Vec3f &wi, float time
             return false;
         }
 
-        // compute pdf
-        // get half side length of square spread region
-        float spreadLength = localP.z * mTanSpreadTheta;
+        // compute pdf, which must match the one sample() stores for the same direction
+        // get half side length of square spread region (localP.z is negative on the reverse side of the light)
+        float spreadLength = scene_rdl2::math::abs(localP.z) * mTanSpreadTheta;
         Vec2f center;
         float width, height;
-        getOverlapBounds(Vec2f(localP.x, localP.y), spreadLength, center, width, height);
+        if (!getOverlapBounds(Vec2f(localP.x, localP.y), spreadLength, center, width, height)) {
+            return false;
+        }
         // store pdf if not rejected
         isect.pdf = 1.f / (xformLocal2RenderScale(width, time) * xformLocal2RenderScale(height, time));
     }

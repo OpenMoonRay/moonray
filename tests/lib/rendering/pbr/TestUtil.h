@@ -343,7 +343,9 @@ makeRectLightSceneObject(const char *name,
                          float width,
                          float height,
                          const char *texturePath,
-                         bool normalized = true)
+                         bool normalized = true,
+                         float spread = 1.f,
+                         int sidedness = 0)
 {
     scene_rdl2::rdl2::SceneObject *object = sc->createSceneObject("RectLight", std::string(name));
 
@@ -353,6 +355,8 @@ makeRectLightSceneObject(const char *name,
     object->set<scene_rdl2::rdl2::Bool>("normalized", normalized);
     object->set<scene_rdl2::rdl2::Float>("width", width);
     object->set<scene_rdl2::rdl2::Float>("height", height);
+    object->set<scene_rdl2::rdl2::Float>("spread", spread);
+    object->set<scene_rdl2::rdl2::Int>("sidedness", sidedness);
     if (texturePath) {
         object->set<scene_rdl2::rdl2::String>("texture", scene_rdl2::rdl2::String(texturePath));
     }
@@ -394,7 +398,9 @@ makeDiskLightSceneObject(const char *name,
                          const scene_rdl2::math::Color &color,
                          float radius,
                          const char *texturePath,
-                         bool normalized = true)
+                         bool normalized = true,
+                         float spread = 1.f,
+                         int sidedness = 0)
 {
     scene_rdl2::rdl2::SceneObject *object = sc->createSceneObject("DiskLight", std::string(name));
 
@@ -403,6 +409,8 @@ makeDiskLightSceneObject(const char *name,
     object->set<scene_rdl2::rdl2::Rgb>("color", color);
     object->set<scene_rdl2::rdl2::Bool>("normalized", normalized);
     object->set<scene_rdl2::rdl2::Float>("radius", radius);
+    object->set<scene_rdl2::rdl2::Float>("spread", spread);
+    object->set<scene_rdl2::rdl2::Int>("sidedness", sidedness);
     if (texturePath) {
         object->set<scene_rdl2::rdl2::String>("texture", scene_rdl2::rdl2::String(texturePath));
     }
