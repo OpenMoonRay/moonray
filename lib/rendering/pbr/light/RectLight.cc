@@ -182,6 +182,11 @@ RectLight::update(const Mat4d& world2render)
         return false;
     }
 
+    // A non-uniform scale is baked into mHalfWidth and mHalfHeight by updateTransforms(), so the uv mapping
+    // must be recomputed from their updated values.
+    getScaleOffset(-mHalfWidth,  mHalfWidth,  1.0f, 0.0f, &mUvScale.x, &mUvOffset.x);
+    getScaleOffset(-mHalfHeight, mHalfHeight, 1.0f, 0.0f, &mUvScale.y, &mUvOffset.y);
+
     // Compute render space corners of light.
     // Cached at rayTime = 0
     computeCorners(mRenderCorners, 0.f);

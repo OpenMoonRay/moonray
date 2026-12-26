@@ -904,6 +904,15 @@ TestLights::setUp()
     mRectLightTesters.push_back(std::make_shared<RectLightTester>(
             rectLight, "unscaled textured"));
 
+    // same light in render space as "rect C"
+    const Mat4f nonUniformScale = Mat4f::scale(Vec4f(2.f, 0.5f, 1.f, 0.f));
+    rectLight = std::shared_ptr<RectLight>(new RectLight(makeRectLightSceneObject(
+        "rect E", &mContext, nonUniformScale * unscaledXform, color, width / 2.f, height / 0.5f,
+        texturePath.c_str())));
+    rectLight->update(Mat4d(one));
+    mRectLightTesters.push_back(std::make_shared<RectLightTester>(
+            rectLight, "non-uniformly scaled textured"));
+
     rectLight = std::shared_ptr<RectLight>(new RectLight(makeRectLightSceneObject(
         "rect D", &mContext, scaledXform, color, width / scaleFactor,
         height / scaleFactor, texturePath.c_str())));
