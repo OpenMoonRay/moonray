@@ -245,7 +245,8 @@ UsdUVTexture::update()
 
     if ((mTexture && !mTexture->isValid()) ||
         (mUdimTexture && !mUdimTexture->isValid())) {
-        fatal(errorStr);
+        // Both samplers return the configured fallback when the texture is invalid.
+        warn("Cannot read texture '", filename, "'. Using fallback.");
     }
 }
 
